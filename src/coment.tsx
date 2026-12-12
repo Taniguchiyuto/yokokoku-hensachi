@@ -1,7 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
-import { getFirestore, collection, addDoc, getDocs } from "firebase/firestore";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  getCountFromServer,
+  query,
+  orderBy,
+  limit,
+  startAfter,
+} from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -30,79 +40,106 @@ class Post {
   }
 }
 
+const POSTS_PER_PAGE = 10; //1ページあたりの表示件数
+const postsRef = collection(db, "posts");
+
 const BulletinBoard: React.FC = () => {
-  const [posts, setPosts] = useState<Post[]>([]);
+  // 読み込み済みのページをキャッシュ（ページ番号 -> 投稿）。戻ったときに再読み込みしない
+  const [pages, setPages] = useState<Record<number, Post[]>>({});
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [newPost, setNewPost] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const postPerPage = 10; //1ページあたりの表示件数
+  const [loading, setLoading] = useState<boolean>(false);
+  const [visible, setVisible] = useState<boolean>(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Firestoreからデータを取得する関数
-
-  const fetchPosts = async () => {
-    try {
-      const querySnapshot = await getDocs(collection(db, "posts"));
-      //日にち順に並び替え
-      const fetchedPosts: Post[] = querySnapshot.docs
-        .map((doc) => {
-          const data = doc.data();
-          return new Post({
-            id: doc.id,
-            content: data.content,
-            timestamp: data.timestamp.toDate(), // FirestoreのタイムスタンプをDate型に変換
-          });
-        })
-        .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-
-      setPosts(fetchedPosts);
-      console.log("Firestoreから取得した投稿:", fetchedPosts);
-    } catch (error) {
-      console.error(
-        "Firestoreからデータを取得中にエラーが発生しました:",
-        error
-      );
-    }
-  };
-
-  // 初回レンダリング時にデータを取得
+  // 掲示板が画面に入るまでFirestoreを読まない
   useEffect(() => {
-    fetchPosts();
+    const el = containerRef.current;
+    if (!el || !("IntersectionObserver" in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
-  //Firestoreにデータを追加する関数
+  // 指定ページの10件だけを取得する。カーソルは前ページ最後の投稿の日時
+  const fetchPage = useCallback(async (page: number, after?: Date) => {
+    setLoading(true);
+    try {
+      const q = after
+        ? query(postsRef, orderBy("timestamp", "desc"), startAfter(after), limit(POSTS_PER_PAGE))
+        : query(postsRef, orderBy("timestamp", "desc"), limit(POSTS_PER_PAGE));
+      const snapshot = await getDocs(q);
+      const fetched = snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return new Post({
+          id: doc.id,
+          content: data.content,
+          timestamp: data.timestamp.toDate(), // FirestoreのタイムスタンプをDate型に変換
+        });
+      });
+      setPages((prev) => ({ ...prev, [page]: fetched }));
+    } catch (error) {
+      console.error("Firestoreからデータを取得中にエラーが発生しました:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // 表示されたら件数（集計クエリ: 1000件ごとに1読み取り）と1ページ目を取得
+  useEffect(() => {
+    if (!visible) return;
+    getCountFromServer(postsRef)
+      .then((snap) => setTotalCount(snap.data().count))
+      .catch((error) => console.error("投稿数の取得に失敗しました:", error));
+    fetchPage(1);
+  }, [visible, fetchPage]);
+
+  // 未取得のページに移動したときだけ読み込む
+  useEffect(() => {
+    if (!visible || currentPage === 1 || pages[currentPage]) return;
+    const prev = pages[currentPage - 1];
+    if (!prev || prev.length === 0) return;
+    fetchPage(currentPage, prev[prev.length - 1].timestamp);
+  }, [visible, currentPage, pages, fetchPage]);
+
+  //Firestoreにデータを追加する関数（追加後に再取得はしない）
   const addPost = async () => {
     if (newPost.trim() === "") return;
 
     const newPostObj = { content: newPost, timestamp: new Date() };
     try {
-      const docRef = await addDoc(collection(db, "posts"), newPostObj);
-      console.log("投稿が保存されました:", docRef.id);
-
-      setPosts((prevPosts) => [
-        ...prevPosts,
-        new Post({
-          id: docRef.id,
-          content: newPostObj.content,
-          timestamp: newPostObj.timestamp,
-        }),
-      ]);
+      const docRef = await addDoc(postsRef, newPostObj);
+      const post = new Post({ id: docRef.id, ...newPostObj });
+      // 1ページ目の先頭に追加。2ページ目以降は1件ずつずれるのでキャッシュを破棄（必要になったら再取得）
+      setPages((prev) => ({
+        1: [post, ...(prev[1] || [])].slice(0, POSTS_PER_PAGE),
+      }));
+      setTotalCount((c) => c + 1);
+      setCurrentPage(1);
       setNewPost("");
     } catch (error) {
       console.error("Firestoreに投稿を保存中にエラーが発生しました:", error);
     }
   };
 
-  const deletePost = (index: number) => {
-    setPosts(posts.filter((_, i) => i !== index)); // 指定されたインデックス以外を残す
-  };
-
-  //クライアントサイドのページネーション処理
-  const indexOfLastPost = currentPage * postPerPage;
-  const indexOfFirstPost = indexOfLastPost - postPerPage;
-  const currentPosts = posts.slice(indexOfFirstPost, indexOfLastPost);
-  const totalPages = Math.ceil(posts.length / postPerPage);
+  const currentPosts = pages[currentPage] || [];
+  const totalPages = Math.ceil(totalCount / POSTS_PER_PAGE);
 
   return (
     <div
+      ref={containerRef}
       style={{
         display: "flex",
         flexDirection: "column", // 縦方向に配置
@@ -121,7 +158,7 @@ const BulletinBoard: React.FC = () => {
       >
         {currentPosts.map((post, index) => (
           <li
-            key={index} // インデックスをkeyに使用（推奨されないがidがないため暫定的に使用）
+            key={post.id ?? index}
             style={{
               border: "1px solid #ccc",
               borderRadius: "5px",
@@ -162,7 +199,7 @@ const BulletinBoard: React.FC = () => {
       >
         <button
           onClick={() => setCurrentPage(currentPage - 1)}
-          disabled={currentPage === 1}
+          disabled={loading || currentPage === 1}
           style={{ marginRight: "10px" }}
         >
           前のページ
@@ -172,7 +209,7 @@ const BulletinBoard: React.FC = () => {
         </span>
         <button
           onClick={() => setCurrentPage(currentPage + 1)}
-          disabled={currentPage >= totalPages}
+          disabled={loading || currentPage >= totalPages}
           style={{ marginLeft: "10px" }}
         >
           次のページ
