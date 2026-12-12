@@ -8,6 +8,9 @@ import {
   buildShareUrl,
   buildTweetUrl,
   SITE_URL,
+  canonicalQuery,
+  buildOgQuery,
+  CARD_VERSION,
 } from "./shareLogic";
 
 describe("judge", () => {
@@ -33,6 +36,19 @@ describe("buildResults", () => {
     expect(results[0].required).toBeCloseTo(110.859 - 60);
     expect(results[1].required).toBeCloseTo(115.863 - 58);
     expect(results[2].required).toBeCloseTo(164.12 - 110);
+  });
+
+  test("偏差値は小数1桁に丸めてから判定する（URL側と揃える）", () => {
+    // 65.85 は URL では 65.9 になる。画面側も 65.9 で計算しないと判定がずれる
+    const [r] = buildResults({ 経済前期: "65.85" });
+    expect(r.deviation).toBe(65.9);
+    expect(r.required).toBeCloseTo(110.859 - 65.9);
+    expect(judge(r.required).label).toBe("横国が手招きしてる");
+  });
+
+  test("マイナスの偏差値も残す", () => {
+    const [r] = buildResults({ 経済前期: "-3.20" });
+    expect(r.deviation).toBe(-3.2);
   });
 
   test("計算できなかった学部は除く", () => {
@@ -83,13 +99,32 @@ describe("share query", () => {
     ]);
   });
 
+  test("画面側とURL側で同じ結果になる", () => {
+    const deviation = { 経済前期: "65.85", 経済後期: "58.04", 経営前期: "55.55" };
+    const screen = buildResults(deviation);
+    const parsed = parseShareQuery(new URLSearchParams(buildShareQuery({ year: "2026", track: "文系", deviation })));
+    expect(parsed.results).toEqual(screen);
+    expect(pickBest(parsed.results).key).toBe(pickBest(screen).key);
+  });
+
+  test("マイナスの偏差値も読み戻せる", () => {
+    const parsed = parseShareQuery(new URLSearchParams("y=2026&t=b&ke=-3.2"));
+    expect(parsed.results[0].deviation).toBe(-3.2);
+  });
+
+  test("決まった形のクエリを作る（余計な桁や項目を落とす）", () => {
+    const parsed = parseShareQuery(new URLSearchParams("z=1&ke=60.10&t=b&y=2026"));
+    expect(canonicalQuery(parsed)).toBe("y=2026&t=b&ke=60.1");
+    expect(buildOgQuery(parsed)).toBe(`y=2026&t=b&ke=60.1&v=${CARD_VERSION}`);
+  });
+
   test("知らない年度・文理は null", () => {
     expect(parseShareQuery(new URLSearchParams("y=1999&t=b&ke=60"))).toBeNull();
     expect(parseShareQuery(new URLSearchParams("y=2026&t=x&ke=60"))).toBeNull();
   });
 
   test("範囲外や数字でない偏差値は捨てる", () => {
-    const parsed = parseShareQuery(new URLSearchParams("y=2026&t=r&ke=abc&kk=500&me=-3&x=<script>"));
+    const parsed = parseShareQuery(new URLSearchParams("y=2026&t=r&ke=abc&kk=500&me=-99&x=<script>"));
     expect(parsed).toBeNull();
     const ok = parseShareQuery(new URLSearchParams("y=2026&t=r&ke=abc&kk=61.24"));
     expect(ok.track).toBe("理系");

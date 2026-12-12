@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   buildResults,
   pickBest,
@@ -20,6 +20,9 @@ const buttonStyle = {
 
 const ShareButtons = ({ year, track, deviation }) => {
   const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  // 画面を離れたらタイマーを止める
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const best = pickBest(buildResults(deviation));
   if (!best) return null; // 結果がない年度・入力ではシェアしない
@@ -31,7 +34,8 @@ const ShareButtons = ({ year, track, deviation }) => {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
     } catch (e) {
       window.prompt("このリンクをコピーしてください", shareUrl);
     }

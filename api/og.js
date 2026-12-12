@@ -1,8 +1,9 @@
 // シェア用の画像カード（1200x630）を作る。/api/og?y=2026&t=b&ke=60.1...
 import { ImageResponse } from "@vercel/og";
-import { parseShareQuery, pickBest, judge } from "../src/share/shareLogic.js";
+import { parseShareQuery, pickBest, judge, buildOgQuery } from "../src/share/shareLogic.js";
 
 const WIDTH = 1200;
+const HEIGHT = 630;
 // 配色（青基調）
 const COLOR = {
   bg: "#EAF2FF",
@@ -10,7 +11,8 @@ const COLOR = {
   sub: "#4A6491",
   accent: "#1259D6",
 };
-const HEIGHT = 630;
+// フォントが取れないときに返す共通のカード画像（public/ に置いてある）
+const FALLBACK_IMAGE = "/og-default.png";
 
 // JSXを使わずに要素を組み立てる（api/ はCRAのビルド対象外のため）
 const h = (type, style, children) => ({
@@ -21,10 +23,13 @@ const h = (type, style, children) => ({
 // 表示する文字だけを含む日本語フォントをGoogle Fontsから取得（TTFで返させる）
 async function loadFont(text, weight) {
   const cssUrl = `https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@${weight}&text=${encodeURIComponent(text)}`;
-  const css = await (await fetch(cssUrl)).text();
-  const match = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/);
-  if (!match) throw new Error("font not found");
-  return (await fetch(match[1])).arrayBuffer();
+  const cssRes = await fetch(cssUrl);
+  if (!cssRes.ok) throw new Error(`font css ${cssRes.status}`);
+  const match = (await cssRes.text()).match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/);
+  if (!match) throw new Error("font url not found");
+  const fontRes = await fetch(match[1]);
+  if (!fontRes.ok) throw new Error(`font file ${fontRes.status}`);
+  return fontRes.arrayBuffer();
 }
 
 function card(data) {
@@ -118,21 +123,37 @@ function collectText(node, out = []) {
 
 // Node.js ランタイムで動かす（@vercel/og の Edge 版はこの構成だとバンドルに失敗するため）
 export async function GET(req) {
-  const data = parseShareQuery(new URL(req.url).searchParams);
+  const url = new URL(req.url);
+  const data = parseShareQuery(url.searchParams);
   if (!data) return new Response("invalid parameters", { status: 400 });
 
-  const element = card(data);
-  const text = collectText(element).join("") + "0123456789.";
-  const [bold, black] = await Promise.all([loadFont(text, 700), loadFont(text, 900)]);
+  // 決まった形のURL以外は転送する（桁や余計な項目を変えて何度も画像を作らせないため）
+  const canonical = buildOgQuery(data);
+  if (url.searchParams.toString() !== canonical) {
+    return Response.redirect(`${url.origin}${url.pathname}?${canonical}`, 308);
+  }
 
-  return new ImageResponse(element, {
-    width: WIDTH,
-    height: HEIGHT,
-    fonts: [
-      { name: "Noto Sans JP", data: bold, weight: 700, style: "normal" },
-      { name: "Noto Sans JP", data: black, weight: 900, style: "normal" },
-    ],
-    emoji: "twemoji",
-    headers: { "Cache-Control": "public, max-age=31536000, immutable" },
-  });
+  const element = card(data);
+  const text = collectText(element).join("") + "0123456789.-";
+  try {
+    const [bold, black] = await Promise.all([loadFont(text, 700), loadFont(text, 900)]);
+    return new ImageResponse(element, {
+      width: WIDTH,
+      height: HEIGHT,
+      fonts: [
+        { name: "Noto Sans JP", data: bold, weight: 700, style: "normal" },
+        { name: "Noto Sans JP", data: black, weight: 900, style: "normal" },
+      ],
+      emoji: "twemoji",
+      // URLにバージョンが入っているので長くキャッシュしてよい
+      headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+    });
+  } catch (e) {
+    console.error("カード画像の生成に失敗しました:", e);
+    // 失敗はキャッシュさせず、共通の画像を返す
+    return new Response(null, {
+      status: 302,
+      headers: { Location: `${url.origin}${FALLBACK_IMAGE}`, "Cache-Control": "no-store" },
+    });
+  }
 }

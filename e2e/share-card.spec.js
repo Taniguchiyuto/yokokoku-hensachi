@@ -70,8 +70,9 @@ test("結果をシェアすると、Xで大きな画像カードが出る", asyn
   expect(meta["og:image:width"]).toBe("1200");
   expect(meta["og:image:height"]).toBe("630");
 
-  // 3. カード画像
-  const img = await request.get(meta["twitter:image"], { headers: { "User-Agent": TWITTERBOT_UA } });
+  // 3. カード画像（バージョン付きの決まった形のURL）
+  expect(meta["twitter:image"]).toMatch(/\/api\/og\?y=2026&t=b&ke=[-\d.]+&kk=[-\d.]+&me=[-\d.]+&v=\d+$/);
+  const img = await request.get(meta["twitter:image"], { headers: { "User-Agent": TWITTERBOT_UA }, maxRedirects: 0 });
   expect(img.status()).toBe(200);
   expect(img.headers()["content-type"]).toBe("image/png");
   const imgBase64 = (await img.body()).toString("base64");
@@ -117,4 +118,14 @@ test("不正なシェアURLはトップへ戻し、画像は作らない", async
   expect(share.status()).toBe(302);
   const og = await request.get("/api/og?y=2026&t=b&ke=999");
   expect(og.status()).toBe(400);
+});
+
+test("画像URLは決まった形に揃え、共通画像も用意されている", async ({ request }) => {
+  const res = await request.get("/api/og?z=1&ke=60.10&t=b&y=2026", { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers()["location"]).toMatch(/\/api\/og\?y=2026&t=b&ke=60\.1&v=\d+$/);
+
+  const fallback = await request.get("/og-default.png");
+  expect(fallback.status()).toBe(200);
+  expect(fallback.headers()["content-type"]).toBe("image/png");
 });
