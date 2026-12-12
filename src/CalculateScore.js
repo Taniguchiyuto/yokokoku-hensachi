@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import ShareButtons from "./share/ShareButtons";
 
 // socialStudies1 と socialStudies2 のうち大きい方を society として保存するユーティリティ関数
 function combineSocialStudies(weighting) {
@@ -459,6 +460,7 @@ const CalculateScore = () => {
               <p></p>
             )} */}
           </div>
+          <ShareButtons year={year} track={track} deviation={deviation} />
           <button
             onClick={handleBack}
             style={{ marginTop: "20px", padding: "10px 20px", width: "100%" }}
