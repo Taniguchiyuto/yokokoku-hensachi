@@ -24,3 +24,7 @@ yarn-error.log*
 .vercel
 .env*
 !.env.example
+
+# Playwright
+/e2e-results
+/playwright-report

@@ -60,9 +60,9 @@ function card(data) {
       ]),
       h("div", { fontSize: 56, marginTop: 4 }, `「${j.label}」${j.emoji}`),
       h("div", { flexDirection: "column", marginTop: 24 }, rows),
-      h("div", { justifyContent: "space-between", marginTop: "auto", fontSize: 22, opacity: 0.8 }, [
-        h("div", {}, "yokokoku-hensachi.com　#横国偏差値"),
-        h("div", {}, "※公開データを元にした概算です"),
+      // 左下はXがドメイン名のラベルを重ねるので空けておき、右下にまとめる
+      h("div", { justifyContent: "flex-end", marginTop: "auto", fontSize: 22, opacity: 0.8 }, [
+        h("div", {}, "yokokoku-hensachi.com　※公開データを元にした概算です"),
       ]),
     ]
   );

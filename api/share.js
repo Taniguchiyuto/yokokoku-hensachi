@@ -1,6 +1,6 @@
 // シェア用URL /s?... の中身。Xなどのクローラーにはカード情報（OGP）を返し、
 // 人が開いたときはトップページへ移動させる。
-import { parseShareQuery, pickBest, judge, SITE_URL, HASHTAG } from "../src/share/shareLogic.js";
+import { parseShareQuery, pickBest, judge, HASHTAG } from "../src/share/shareLogic.js";
 
 export const config = { runtime: "edge" };
 
@@ -17,8 +17,11 @@ function canonicalQuery(data) {
 }
 
 export default function handler(req) {
-  const data = parseShareQuery(new URL(req.url).searchParams);
-  if (!data) return Response.redirect(`${SITE_URL}/`, 302);
+  const reqUrl = new URL(req.url);
+  // 本番では https://yokokoku-hensachi.com、手元では http://localhost:3001 になる
+  const origin = reqUrl.origin;
+  const data = parseShareQuery(reqUrl.searchParams);
+  if (!data) return Response.redirect(`${origin}/`, 302);
 
   const best = pickBest(data.results);
   const j = judge(best.required);
@@ -26,8 +29,8 @@ export default function handler(req) {
 
   const title = `${best.label} 偏差値${best.deviation.toFixed(1)}「${j.label}」｜横国偏差値換算サイト`;
   const description = `共通テストの点数から横浜国立大学の偏差値を換算。あなたは何点？ #${HASHTAG}`;
-  const image = `${SITE_URL}/api/og?${query}`;
-  const url = `${SITE_URL}/s?${query}`;
+  const image = `${origin}/api/og?${query}`;
+  const url = `${origin}/s?${query}`;
 
   const html = `<!DOCTYPE html>
 <html lang="ja">
