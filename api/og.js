@@ -12,8 +12,8 @@ const h = (type, style, children) => ({
 });
 
 // 表示する文字だけを含む日本語フォントをGoogle Fontsから取得（TTFで返させる）
-async function loadFont(text) {
-  const cssUrl = `https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=${encodeURIComponent(text)}`;
+async function loadFont(text, weight) {
+  const cssUrl = `https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@${weight}&text=${encodeURIComponent(text)}`;
   const css = await (await fetch(cssUrl)).text();
   const match = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/);
   if (!match) throw new Error("font not found");
@@ -29,10 +29,10 @@ function card(data) {
       "div",
       {
         justifyContent: "space-between",
-        padding: "10px 0",
-        borderBottom: "1px solid rgba(255,255,255,0.2)",
-        fontSize: 30,
-        color: r.key === best.key ? "#FFD54F" : "#fff",
+        padding: "6px 0",
+        borderBottom: "2px solid #1a1a1a",
+        fontSize: 26,
+        color: r.key === best.key ? "#D7261E" : "#1a1a1a",
       },
       [
         h("div", {}, r.label),
@@ -41,28 +41,62 @@ function card(data) {
     )
   );
 
+  // 案C「判定ドーン」: ネタ判定を一番大きく、偏差値はハンコで押す
   return h(
     "div",
     {
       width: WIDTH,
       height: HEIGHT,
       flexDirection: "column",
-      padding: "48px 64px",
-      background: "linear-gradient(135deg, #0B2A5B 0%, #123E85 100%)",
-      color: "#fff",
+      padding: "40px 64px",
+      background: "#FFF8E7",
+      color: "#1a1a1a",
       fontFamily: "Noto Sans JP",
+      position: "relative",
     },
     [
-      h("div", { fontSize: 28, opacity: 0.85 }, `横国 共テ偏差値換算 ｜ ${data.year}年度・${data.track}`),
-      h("div", { alignItems: "baseline", marginTop: 16 }, [
-        h("div", { fontSize: 44 }, best.label),
-        h("div", { fontSize: 96, marginLeft: 24, color: "#FFD54F" }, best.deviation.toFixed(1)),
-      ]),
-      h("div", { fontSize: 56, marginTop: 4 }, `「${j.label}」${j.emoji}`),
-      h("div", { flexDirection: "column", marginTop: 24 }, rows),
+      h("div", { fontSize: 26, color: "#555" }, `横国 共テ偏差値換算 ｜ ${data.year}年度・${data.track} ｜ ${best.label}`),
+      h("div", { fontSize: 30, marginTop: 28, color: "#555" }, "判定"),
+      h(
+        "div",
+        {
+          // 判定を必ず1行に収める（文字数＋絵文字1つ分で幅を割る）
+          fontSize: Math.min(120, Math.floor(780 / ([...j.label].length + 1))),
+          fontWeight: 900,
+          lineHeight: 1.1,
+          marginTop: 8,
+          whiteSpace: "nowrap",
+          letterSpacing: "-2px",
+        },
+        `${j.label}${j.emoji}`
+      ),
+      // ハンコ
+      h(
+        "div",
+        {
+          position: "absolute",
+          top: 56,
+          right: 56,
+          width: 250,
+          height: 250,
+          borderRadius: 125,
+          border: "10px solid #D7261E",
+          color: "#D7261E",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: "rotate(-12deg)",
+        },
+        [
+          h("div", { fontSize: 34 }, "偏差値"),
+          h("div", { fontSize: 88, fontWeight: 900, lineHeight: 1 }, best.deviation.toFixed(1)),
+        ]
+      ),
+      h("div", { flexDirection: "column", marginTop: "auto" }, rows),
       // 左下はXがドメイン名のラベルを重ねるので空けておき、右下にまとめる
-      h("div", { justifyContent: "flex-end", marginTop: "auto", fontSize: 22, opacity: 0.8 }, [
-        h("div", {}, "yokokoku-hensachi.com　※公開データを元にした概算です"),
+      h("div", { justifyContent: "flex-end", alignItems: "baseline", marginTop: 14 }, [
+        h("div", { fontSize: 30, fontWeight: 900, color: "#D7261E" }, "あなたは何点？"),
+        h("div", { fontSize: 20, color: "#555", marginLeft: 16 }, "yokokoku-hensachi.com ※概算"),
       ]),
     ]
   );
@@ -82,12 +116,15 @@ export async function GET(req) {
 
   const element = card(data);
   const text = collectText(element).join("") + "0123456789.";
-  const font = await loadFont(text);
+  const [bold, black] = await Promise.all([loadFont(text, 700), loadFont(text, 900)]);
 
   return new ImageResponse(element, {
     width: WIDTH,
     height: HEIGHT,
-    fonts: [{ name: "Noto Sans JP", data: font, weight: 700, style: "normal" }],
+    fonts: [
+      { name: "Noto Sans JP", data: bold, weight: 700, style: "normal" },
+      { name: "Noto Sans JP", data: black, weight: 900, style: "normal" },
+    ],
     emoji: "twemoji",
     headers: { "Cache-Control": "public, max-age=31536000, immutable" },
   });
