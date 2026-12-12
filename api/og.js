@@ -3,6 +3,13 @@ import { ImageResponse } from "@vercel/og";
 import { parseShareQuery, pickBest, judge } from "../src/share/shareLogic.js";
 
 const WIDTH = 1200;
+// 配色（青基調）
+const COLOR = {
+  bg: "#EAF2FF",
+  text: "#0B2A5B",
+  sub: "#4A6491",
+  accent: "#1259D6",
+};
 const HEIGHT = 630;
 
 // JSXを使わずに要素を組み立てる（api/ はCRAのビルド対象外のため）
@@ -30,9 +37,9 @@ function card(data) {
       {
         justifyContent: "space-between",
         padding: "6px 0",
-        borderBottom: "2px solid #1a1a1a",
+        borderBottom: `2px solid ${COLOR.text}`,
         fontSize: 26,
-        color: r.key === best.key ? "#D7261E" : "#1a1a1a",
+        color: r.key === best.key ? COLOR.accent : COLOR.text,
       },
       [
         h("div", {}, r.label),
@@ -49,14 +56,14 @@ function card(data) {
       height: HEIGHT,
       flexDirection: "column",
       padding: "40px 64px",
-      background: "#FFF8E7",
-      color: "#1a1a1a",
+      background: COLOR.bg,
+      color: COLOR.text,
       fontFamily: "Noto Sans JP",
       position: "relative",
     },
     [
-      h("div", { fontSize: 26, color: "#555" }, `横国 共テ偏差値換算 ｜ ${data.year}年度・${data.track} ｜ ${best.label}`),
-      h("div", { fontSize: 30, marginTop: 28, color: "#555" }, "判定"),
+      h("div", { fontSize: 26, color: COLOR.sub }, `横国 共テ偏差値換算 ｜ ${data.year}年度・${data.track} ｜ ${best.label}`),
+      h("div", { fontSize: 30, marginTop: 28, color: COLOR.sub }, "判定"),
       h(
         "div",
         {
@@ -80,8 +87,8 @@ function card(data) {
           width: 250,
           height: 250,
           borderRadius: 125,
-          border: "10px solid #D7261E",
-          color: "#D7261E",
+          border: `10px solid ${COLOR.accent}`,
+          color: COLOR.accent,
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
@@ -95,8 +102,8 @@ function card(data) {
       h("div", { flexDirection: "column", marginTop: "auto" }, rows),
       // 左下はXがドメイン名のラベルを重ねるので空けておき、右下にまとめる
       h("div", { justifyContent: "flex-end", alignItems: "baseline", marginTop: 14 }, [
-        h("div", { fontSize: 30, fontWeight: 900, color: "#D7261E" }, "あなたは何点？"),
-        h("div", { fontSize: 20, color: "#555", marginLeft: 16 }, "yokokoku-hensachi.com ※概算"),
+        h("div", { fontSize: 30, fontWeight: 900, color: COLOR.accent }, "あなたは何点？"),
+        h("div", { fontSize: 20, color: COLOR.sub, marginLeft: 16 }, "yokokoku-hensachi.com ※概算"),
       ]),
     ]
   );
