@@ -1,18 +1,54 @@
 // シェア用URL /s?... の中身。Xなどのクローラーにはカード情報（OGP）を返し、
 // 人が開いたときはトップページへ移動させる。
 import { parseShareQuery, pickBest, judge, HASHTAG, canonicalQuery, buildOgQuery } from "../src/share/shareLogic.js";
+import { isTwitterbot, jstDateKey, buildIncrementCommit } from "../src/share/shareStats.js";
 
 export const config = { runtime: "edge" };
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-export default function handler(req) {
+// X のクローラーが来た回数を Firestore に1足す。失敗しても応答には影響させない
+async function countXCardFetch() {
+  const projectId = process.env.REACT_APP_FIREBASE_PROJECT_ID;
+  const apiKey = process.env.REACT_APP_FIREBASE_API_KEY;
+  if (!projectId || !apiKey) return;
+  try {
+    await fetch(
+      `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:commit?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildIncrementCommit(projectId, jstDateKey(), "x_card_fetch")),
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+  } catch (e) {
+    // 記録できなくても何もしない
+  }
+}
+
+// 人が開いたとき、トップへ移る前に「シェアから来た」目印を付ける（参照元はドメインだけ渡す）
+const REDIRECT_SCRIPT = `var p=new URLSearchParams(location.search),q=new URLSearchParams({from:"share"});
+if(p.get("src")==="x")q.set("src","x");
+try{if(document.referrer)q.set("ref",new URL(document.referrer).origin)}catch(e){}
+location.replace("/?"+q.toString());`;
+
+export default function handler(req, context) {
   const reqUrl = new URL(req.url);
   // 本番では https://yokokoku-hensachi.com、手元では http://localhost:3001 になる
   const origin = reqUrl.origin;
   const data = parseShareQuery(reqUrl.searchParams);
   if (!data) return Response.redirect(`${origin}/`, 302);
+
+  if (isTwitterbot(req.headers.get("user-agent"))) {
+    // 本番以外（vercel dev や e2e）では本番の数字を汚さないよう書き込まない
+    const p =
+      process.env.VERCEL_ENV === "production"
+        ? countXCardFetch()
+        : Promise.resolve(console.info("[share-stat] x_card_fetch"));
+    if (context && typeof context.waitUntil === "function") context.waitUntil(p);
+  }
 
   const best = pickBest(data.results);
   const j = judge(best.required);
@@ -46,7 +82,7 @@ export default function handler(req) {
 </head>
 <body>
 <p><a href="/">横国偏差値換算サイトへ移動します</a></p>
-<script>location.replace("/");</script>
+<script>${REDIRECT_SCRIPT}</script>
 </body>
 </html>`;
 

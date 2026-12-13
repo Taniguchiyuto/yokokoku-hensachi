@@ -1,0 +1,64 @@
+// シェアの効果を数えるための共通処理（画面とサーバーの両方で使う）。
+// Firestore の share_stats/{日本時間の日付} に、項目ごとの回数だけを記録する。
+// 誰が・何点だったかは記録しない。
+
+export const STATS_COLLECTION = "share_stats";
+
+export const STAT_FIELDS = [
+  "x_click", //       「𝕏でシェア」が押された
+  "copy_click", //    「リンクをコピー」でコピーできた
+  "x_card_fetch", //  X がカードを読みに来た（投稿画面にURLが貼られた目安）
+  "visit_x", //       シェアURLから来た人（X経由）
+  "visit_other", //   シェアURLから来た人（X以外）
+];
+
+export function jstDateKey(now = new Date()) {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+// 同じブラウザからは項目ごとに1日1回だけ数える。数えてよければ true
+export function claimOncePerDay(storage, field, dateKey) {
+  const key = `share_stat:${dateKey}:${field}`;
+  try {
+    if (storage.getItem(key)) return false;
+    storage.setItem(key, "1");
+  } catch (e) {
+    // 保存できない環境（プライベートモードなど）では毎回数える
+  }
+  return true;
+}
+
+const X_HOSTS = ["t.co", "x.com", "twitter.com"];
+
+export function isXReferrer(referrer) {
+  let host;
+  try {
+    host = new URL(referrer).hostname;
+  } catch (e) {
+    return false;
+  }
+  return X_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+export function arrivalField({ src, referrer }) {
+  return src === "x" || isXReferrer(referrer) ? "visit_x" : "visit_other";
+}
+
+export function isTwitterbot(userAgent) {
+  return typeof userAgent === "string" && userAgent.includes("Twitterbot");
+}
+
+// Firestore REST API（documents:commit）で項目を1増やすための本文
+export function buildIncrementCommit(projectId, dateKey, field) {
+  if (!STAT_FIELDS.includes(field)) throw new Error(`unknown stat field: ${field}`);
+  return {
+    writes: [
+      {
+        transform: {
+          document: `projects/${projectId}/databases/(default)/documents/${STATS_COLLECTION}/${dateKey}`,
+          fieldTransforms: [{ fieldPath: field, increment: { integerValue: "1" } }],
+        },
+      },
+    ],
+  };
+}

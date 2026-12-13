@@ -7,6 +7,7 @@ import {
   buildTweetText,
   buildTweetUrl,
 } from "./shareLogic";
+import { recordShareStat } from "./recordShareStat";
 
 const buttonStyle = {
   padding: "12px 20px",
@@ -28,12 +29,14 @@ const ShareButtons = ({ year, track, deviation }) => {
   if (!best) return null; // 結果がない年度・入力ではシェアしない
 
   const shareUrl = buildShareUrl(buildShareQuery({ year, track, deviation }));
-  const tweetUrl = buildTweetUrl(buildTweetText(best), shareUrl);
+  // X に貼るリンクには src=x を付け、X から来た人を数えられるようにする
+  const tweetUrl = buildTweetUrl(buildTweetText(best), `${shareUrl}&src=x`);
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      recordShareStat("copy_click");
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 2000);
     } catch (e) {
@@ -47,6 +50,7 @@ const ShareButtons = ({ year, track, deviation }) => {
         href={tweetUrl}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => recordShareStat("x_click")}
         style={{
           ...buttonStyle,
           backgroundColor: "#000",
