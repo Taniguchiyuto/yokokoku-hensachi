@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 掲示板（既存のルールのまま）
+    match /posts/{postId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // シェアの集計 share_stats/{YYYY-MM-DD}
+    // 決まった項目のどれか1つを1増やすことだけを許可する（上書き・削除・他の項目は拒否）
+    match /share_stats/{day} {
+      function fields() {
+        return ['x_click', 'copy_click', 'x_card_fetch', 'visit_x', 'visit_other'];
+      }
+      function validDay() {
+        return day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+      }
+
+      allow get: if true;
+
+      allow create: if validDay()
+        && request.resource.data.keys().hasOnly(fields())
+        && request.resource.data.size() == 1
+        && request.resource.data.values()[0] == 1;
+
+      // 変わる項目は1つだけで、どの項目も「そのまま」か「前の値+1」
+      allow update: if validDay()
+        && request.resource.data.keys().hasOnly(fields())
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && sameOrPlusOne('x_click')
+        && sameOrPlusOne('copy_click')
+        && sameOrPlusOne('x_card_fetch')
+        && sameOrPlusOne('visit_x')
+        && sameOrPlusOne('visit_other');
+
+      function sameOrPlusOne(f) {
+        return request.resource.data.get(f, 0) == resource.data.get(f, 0)
+          || request.resource.data.get(f, 0) == resource.data.get(f, 0) + 1;
+      }
+    }
+  }
+}

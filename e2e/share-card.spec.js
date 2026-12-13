@@ -129,3 +129,42 @@ test("画像URLは決まった形に揃え、共通画像も用意されてい�
   expect(fallback.status()).toBe(200);
   expect(fallback.headers()["content-type"]).toBe("image/png");
 });
+
+// シェアの集計：手元では本番に書き込まず、コンソールに [share-stat] 項目名 を出す
+test("シェアの各タイミングで集計が呼ばれる", async ({ page, context }, testInfo) => {
+  const stats = [];
+  page.on("console", (msg) => {
+    const m = msg.text().match(/^\[share-stat\] (\w+)$/);
+    if (m) stats.push(m[1]);
+  });
+
+  await showResult(page);
+  const shareLink = page.getByRole("link", { name: "𝕏でシェア" });
+  const intent = new URL(await shareLink.getAttribute("href"));
+  // X に貼るリンクには src=x が付く
+  const tweetedUrl = new URL(intent.searchParams.get("url"));
+  expect(tweetedUrl.searchParams.get("src")).toBe("x");
+
+  // 𝕏でシェア（新しいタブは開かせない）
+  await context.route("https://x.com/**", (route) => route.abort());
+  await shareLink.click();
+  await expect.poll(() => stats).toContain("x_click");
+
+  // リンクをコピー
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "リンクをコピー" }).click();
+  await expect(page.getByRole("button", { name: "コピーしました" })).toBeVisible();
+  await expect.poll(() => stats).toContain("copy_click");
+
+  // X で投稿されたリンクを人が開いた → トップに戻り、X経由として数えて目印を消す
+  const base = testInfo.project.use.baseURL;
+  await page.goto(`${base}/s${tweetedUrl.search}`);
+  await expect.poll(() => stats).toContain("visit_x");
+  await expect(page).toHaveURL(`${base}/`);
+
+  // src なし（コピーしたリンクを LINE などで開いた）→ その他
+  const copiedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()).catch(() => tweetedUrl.href));
+  copiedUrl.searchParams.delete("src");
+  await page.goto(`${base}/s${copiedUrl.search}`);
+  await expect.poll(() => stats).toContain("visit_other");
+});

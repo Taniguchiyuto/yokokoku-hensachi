@@ -16,8 +16,14 @@ import { Helmet, HelmetProvider } from "react-helmet-async";
 import BulletinBoard from "./coment.tsx";
 import CalculateScore from "./CalculateScore.js";
 import { CSSTransition } from "react-transition-group"; // 追加
+import { recordShareArrival } from "./share/recordShareStat";
 
 const App = () => {
+  // シェアURLから来た人を数える
+  useEffect(() => {
+    recordShareArrival();
+  }, []);
+
   useEffect(() => {
     // サーバーにリクエストを送信してCookieを設定
     axios
