@@ -14,7 +14,7 @@ async function countXCardFetch() {
   const apiKey = process.env.REACT_APP_FIREBASE_API_KEY;
   if (!projectId || !apiKey) return;
   try {
-    await fetch(
+    const res = await fetch(
       `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:commit?key=${apiKey}`,
       {
         method: "POST",
@@ -23,8 +23,9 @@ async function countXCardFetch() {
         signal: AbortSignal.timeout(3000),
       }
     );
+    if (!res.ok) console.warn(`[share-stat] x_card_fetch failed: ${res.status}`);
   } catch (e) {
-    // 記録できなくても何もしない
+    console.warn(`[share-stat] x_card_fetch failed: ${e}`);
   }
 }
 
@@ -78,7 +79,7 @@ export default function handler(req, context) {
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=/">
+<noscript><meta http-equiv="refresh" content="0; url=/"></noscript>
 </head>
 <body>
 <p><a href="/">横国偏差値換算サイトへ移動します</a></p>

@@ -11,11 +11,11 @@ export function recordShareStat(field) {
   if (!STAT_FIELDS.includes(field)) return;
   try {
     const dateKey = jstDateKey();
+    if (!claimOncePerDay(window.localStorage, field, dateKey)) return;
     if (!isProductionSite()) {
       console.info(`[share-stat] ${field}`);
       return;
     }
-    if (!claimOncePerDay(window.localStorage, field, dateKey)) return;
     setDoc(doc(db, STATS_COLLECTION, dateKey), { [field]: increment(1) }, { merge: true }).catch(() => {});
   } catch (e) {
     // 記録できなくても何もしない

@@ -1,15 +1,16 @@
 // シェアの効果を数えるための共通処理（画面とサーバーの両方で使う）。
 // Firestore の share_stats/{日本時間の日付} に、項目ごとの回数だけを記録する。
 // 誰が・何点だったかは記録しない。
+// 画面側の項目は同じブラウザから1日1回までしか数えないので、「その日に〜した人数（ブラウザ単位）」になる。
 
 export const STATS_COLLECTION = "share_stats";
 
 export const STAT_FIELDS = [
-  "x_click", //       「𝕏でシェア」が押された
-  "copy_click", //    「リンクをコピー」でコピーできた
+  "x_click", //       「𝕏でシェア」を押した人数
+  "copy_click", //    「リンクをコピー」でコピーした人数
   "x_card_fetch", //  X がカードを読みに来た（投稿画面にURLが貼られた目安）
-  "visit_x", //       シェアURLから来た人（X経由）
-  "visit_other", //   シェアURLから来た人（X以外）
+  "visit_x", //       シェアURLから来た人数（X経由）
+  "visit_other", //   シェアURLから来た人数（X以外）
 ];
 
 export function jstDateKey(now = new Date()) {
