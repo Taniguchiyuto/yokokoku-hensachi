@@ -56,7 +56,9 @@ export default function handler(req, context) {
   const query = canonicalQuery(data);
 
   const title = `${best.label} 偏差値${best.deviation.toFixed(1)}「${j.label}」｜横国偏差値換算サイト`;
-  const description = `共通テストの点数から横浜国立大学の偏差値を換算。あなたは何点？ #${HASHTAG}`;
+  // LINE などはハッシュタグが意味を持たないので、X 用の説明文にだけ付ける
+  const description = "共通テストの点数から横浜国立大学の偏差値を換算。あなたは何点？";
+  const twitterDescription = `${description} #${HASHTAG}`;
   const image = `${origin}/api/og?${buildOgQuery(data)}`;
   const url = `${origin}/s?${query}`;
 
@@ -76,7 +78,7 @@ export default function handler(req, context) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
-<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:description" content="${escapeHtml(twitterDescription)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
 <meta name="robots" content="noindex">
 <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>

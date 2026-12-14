@@ -31,20 +31,39 @@ export function claimOncePerDay(storage, field, dateKey) {
   return true;
 }
 
+// 書き込みに失敗したときに印を消し、後でもう一度数えられるようにする
+export function releaseClaim(storage, field, dateKey) {
+  try {
+    storage.removeItem(`share_stat:${dateKey}:${field}`);
+  } catch (e) {
+    // 何もしない
+  }
+}
+
 const X_HOSTS = ["t.co", "x.com", "twitter.com"];
 
-export function isXReferrer(referrer) {
+const LINE_HOSTS = ["line.me", "line-apps.com"];
+
+function referrerHostIn(referrer, hosts) {
   let host;
   try {
     host = new URL(referrer).hostname;
   } catch (e) {
     return false;
   }
-  return X_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  return hosts.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+export function isXReferrer(referrer) {
+  return referrerHostIn(referrer, X_HOSTS);
+}
+
+export function isLineReferrer(referrer) {
+  return referrerHostIn(referrer, LINE_HOSTS);
 }
 
 export function arrivalField({ src, referrer }) {
-  if (src === "line") return "visit_line";
+  if (src === "line" || isLineReferrer(referrer)) return "visit_line";
   return src === "x" || isXReferrer(referrer) ? "visit_x" : "visit_other";
 }
 

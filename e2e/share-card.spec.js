@@ -195,16 +195,19 @@ test("スマホでは LINE アプリの共有URLになる", async ({ browser }, 
     hasTouch: true,
     isMobile: true,
   });
-  const page = await ctx.newPage();
-  await showResult(page);
-  const href = await page.getByRole("link", { name: "LINEで送る" }).getAttribute("href");
-  const url = new URL(href);
-  expect(url.origin + url.pathname).toBe("https://line.me/R/share");
-  const [text, link] = url.searchParams.get("text").split("\n");
-  expect(text).toContain("あなたは何点？");
-  expect(new URL(link).searchParams.get("src")).toBe("line");
-  await page.screenshot({ path: "e2e-results/result-screen-mobile.png", fullPage: false });
-  await page.getByRole("link", { name: "LINEで送る" }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "e2e-results/share-buttons-mobile.png" });
-  await ctx.close();
+  try {
+    const page = await ctx.newPage();
+    await showResult(page);
+    const href = await page.getByRole("link", { name: "LINEで送る" }).getAttribute("href");
+    const url = new URL(href);
+    expect(url.origin + url.pathname).toBe("https://line.me/R/share");
+    const [text, link] = url.searchParams.get("text").split("\n");
+    expect(text).toContain("あなたは何点？");
+    expect(new URL(link).searchParams.get("src")).toBe("line");
+    await page.screenshot({ path: "e2e-results/result-screen-mobile.png", fullPage: false });
+    await page.getByRole("link", { name: "LINEで送る" }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "e2e-results/share-buttons-mobile.png" });
+  } finally {
+    await ctx.close();
+  }
 });

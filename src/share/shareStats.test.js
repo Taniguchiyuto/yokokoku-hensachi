@@ -3,6 +3,7 @@ import {
   STATS_COLLECTION,
   jstDateKey,
   claimOncePerDay,
+  releaseClaim,
   isXReferrer,
   arrivalField,
   isTwitterbot,
@@ -11,7 +12,11 @@ import {
 
 const memoryStorage = () => {
   const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k),
+  };
 };
 
 describe("jstDateKey", () => {
@@ -32,6 +37,12 @@ describe("claimOncePerDay", () => {
     claimOncePerDay(s, "x_click", "2026-12-13");
     expect(claimOncePerDay(s, "copy_click", "2026-12-13")).toBe(true);
     expect(claimOncePerDay(s, "x_click", "2026-12-14")).toBe(true);
+  });
+  test("失敗して印を消すと、もう一度数えられる", () => {
+    const s = memoryStorage();
+    claimOncePerDay(s, "line_click", "2026-12-13");
+    releaseClaim(s, "line_click", "2026-12-13");
+    expect(claimOncePerDay(s, "line_click", "2026-12-13")).toBe(true);
   });
   test("保存できない環境では数える（落ちない）", () => {
     const broken = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
@@ -57,6 +68,11 @@ describe("arrivalField", () => {
   test("src=line ならLINE経由", () => {
     expect(arrivalField({ src: "line", referrer: "" })).toBe("visit_line");
   });
+  test("LINEからの参照元でもLINE経由", () => {
+    expect(arrivalField({ src: null, referrer: "https://line.me" })).toBe("visit_line");
+    expect(arrivalField({ src: null, referrer: "https://liff.line.me" })).toBe("visit_line");
+    expect(arrivalField({ src: null, referrer: "https://evilline.me" })).toBe("visit_other");
+  });
   test("src=x ならX経由", () => {
     expect(arrivalField({ src: "x", referrer: "" })).toBe("visit_x");
   });
@@ -64,7 +80,7 @@ describe("arrivalField", () => {
     expect(arrivalField({ src: null, referrer: "https://t.co/a" })).toBe("visit_x");
   });
   test("それ以外はその他", () => {
-    expect(arrivalField({ src: null, referrer: "https://line.me/" })).toBe("visit_other");
+    expect(arrivalField({ src: null, referrer: "https://www.google.com/" })).toBe("visit_other");
   });
 });
 
