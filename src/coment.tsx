@@ -50,6 +50,7 @@ const BulletinBoard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [posting, setPosting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
   const [visible, setVisible] = useState<boolean>(false);
   // キャッシュを捨てるたびに進める。古いリクエストの結果が後から返ってきても捨てる
   const generation = useRef<number>(0);
@@ -143,6 +144,7 @@ const BulletinBoard: React.FC = () => {
     if (newPost.trim() === "" || posting) return;
 
     setPosting(true);
+    setPostError(null);
     // 投稿日時はサーバーの時刻を使う（ルールで request.time と一致するか確かめる）
     const newPostObj = { content: newPost.trim(), timestamp: serverTimestamp() };
     try {
@@ -159,6 +161,7 @@ const BulletinBoard: React.FC = () => {
       setNewPost("");
     } catch (e) {
       console.error("Firestoreに投稿を保存中にエラーが発生しました:", e);
+      setPostError("投稿できませんでした。ページを再読み込みして、もう一度お試しください。");
     } finally {
       setPosting(false);
     }
@@ -271,6 +274,11 @@ const BulletinBoard: React.FC = () => {
           height: "100px",
         }}
       />
+      {postError && (
+        <p role="alert" style={{ color: "#c00", margin: "0 0 10px" }}>
+          {postError}
+        </p>
+      )}
       <button
         onClick={addPost}
         disabled={posting}

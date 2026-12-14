@@ -9,6 +9,9 @@ const PrivacyPolicy = () => (
   <div style={pageStyle}>
     <Helmet>
       <title>プライバシーポリシー｜横国偏差値換算サイト</title>
+      <meta name="description" content="横国偏差値換算サイトのプライバシーポリシー。広告・アクセス解析のCookie、掲示板への投稿、お問い合わせの取り扱いについて。" />
+      <meta property="og:title" content="プライバシーポリシー｜横国偏差値換算サイト" />
+      <meta property="og:description" content="横国偏差値換算サイトのプライバシーポリシー。広告・アクセス解析のCookie、掲示板への投稿、お問い合わせの取り扱いについて。" />
     </Helmet>
     <h1>プライバシーポリシー</h1>
     <p>

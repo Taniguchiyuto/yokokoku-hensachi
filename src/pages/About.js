@@ -89,6 +89,9 @@ const About = () => (
   <div style={pageStyle}>
     <Helmet>
       <title>運営者情報・お問い合わせ｜横国偏差値換算サイト</title>
+      <meta name="description" content="横国偏差値換算サイトの運営者情報とお問い合わせフォーム。" />
+      <meta property="og:title" content="運営者情報・お問い合わせ｜横国偏差値換算サイト" />
+      <meta property="og:description" content="横国偏差値換算サイトの運営者情報とお問い合わせフォーム。" />
     </Helmet>
     <h1>運営者情報</h1>
     <dl>

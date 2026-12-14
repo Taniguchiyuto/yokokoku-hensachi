@@ -36,3 +36,10 @@ test("ads.txt に運営者IDがある", async ({ request }) => {
   expect(res.status()).toBe(200);
   expect(await res.text()).toContain("google.com, pub-5243433011671853, DIRECT, f08c47fec0942fa0");
 });
+
+test("存在しないURLは「ページが見つかりません」、偏差値計算のURLはトップと同じ", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "ページが見つかりません" })).toBeVisible();
+  await page.goto("/calculate-score");
+  await expect(page.getByRole("button", { name: "次へ" })).toBeVisible();
+});

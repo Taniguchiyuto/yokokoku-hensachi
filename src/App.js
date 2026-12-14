@@ -6,7 +6,6 @@ import {
   useLocation,
 } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
-import axios from "axios";
 import Navigation from "./components/navigation";
 import Header from "./components/Header";
 import Main from "./components/Main";
@@ -19,23 +18,12 @@ import { CSSTransition } from "react-transition-group"; // 追加
 import { recordShareArrival } from "./share/recordShareStat";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import About from "./pages/About";
+import NotFound from "./pages/NotFound";
 
 const App = () => {
   // シェアURLから来た人を数える
   useEffect(() => {
     recordShareArrival();
-  }, []);
-
-  useEffect(() => {
-    // サーバーにリクエストを送信してCookieを設定
-    axios
-      .get("http://localhost:3000", { withCredentials: true })
-      .then((response) => {
-        console.log("Cookie set:", response);
-      })
-      .catch((error) => {
-        console.error("Error setting cookie:", error);
-      });
   }, []);
 
   return (
@@ -74,7 +62,10 @@ const App = () => {
           <Routes>
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/about" element={<About />} />
-            <Route path="*" element={<Home />} />
+            <Route path="/" element={<Home />} />
+            {/* メニューの「偏差値計算」はこのURLに移動するので、トップと同じ内容を出す */}
+            <Route path="/calculate-score" element={<Home />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           <Footer />
         </div>
