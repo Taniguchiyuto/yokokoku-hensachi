@@ -7,10 +7,12 @@ export const STATS_COLLECTION = "share_stats";
 
 export const STAT_FIELDS = [
   "x_click", //       「𝕏でシェア」を押した人数
+  "line_click", //    「LINEで送る」を押した人数
   "copy_click", //    「リンクをコピー」でコピーした人数
   "x_card_fetch", //  X がカードを読みに来た（投稿画面にURLが貼られた目安）
   "visit_x", //       シェアURLから来た人数（X経由）
-  "visit_other", //   シェアURLから来た人数（X以外）
+  "visit_line", //    シェアURLから来た人数（LINE経由）
+  "visit_other", //   シェアURLから来た人数（コピーしたリンクなど、それ以外）
 ];
 
 export function jstDateKey(now = new Date()) {
@@ -42,6 +44,7 @@ export function isXReferrer(referrer) {
 }
 
 export function arrivalField({ src, referrer }) {
+  if (src === "line") return "visit_line";
   return src === "x" || isXReferrer(referrer) ? "visit_x" : "visit_other";
 }
 

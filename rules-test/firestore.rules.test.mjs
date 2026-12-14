@@ -25,6 +25,8 @@ test("新しい日に1足せる・続けて足せる・誰でも読める", asyn
   assert.equal((await inc("2026-12-13", "x_click")).status, 200);
   assert.equal((await inc("2026-12-13", "x_click")).status, 200);
   assert.equal((await inc("2026-12-13", "visit_x")).status, 200);
+  assert.equal((await inc("2026-12-13", "line_click")).status, 200);
+  assert.equal((await inc("2026-12-13", "visit_line")).status, 200);
   const doc = await (await get("2026-12-13")).json();
   assert.equal(doc.fields.x_click.integerValue, "2");
   assert.equal(doc.fields.visit_x.integerValue, "1");

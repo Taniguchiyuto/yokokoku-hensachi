@@ -54,6 +54,9 @@ describe("isXReferrer", () => {
 });
 
 describe("arrivalField", () => {
+  test("src=line ならLINE経由", () => {
+    expect(arrivalField({ src: "line", referrer: "" })).toBe("visit_line");
+  });
   test("src=x ならX経由", () => {
     expect(arrivalField({ src: "x", referrer: "" })).toBe("visit_x");
   });
@@ -92,6 +95,14 @@ describe("buildIncrementCommit", () => {
     expect(() => buildIncrementCommit("proj", "2026-12-13", "hack")).toThrow();
   });
   test("項目一覧", () => {
-    expect(STAT_FIELDS).toEqual(["x_click", "copy_click", "x_card_fetch", "visit_x", "visit_other"]);
+    expect(STAT_FIELDS).toEqual([
+      "x_click",
+      "line_click",
+      "copy_click",
+      "x_card_fetch",
+      "visit_x",
+      "visit_line",
+      "visit_other",
+    ]);
   });
 });

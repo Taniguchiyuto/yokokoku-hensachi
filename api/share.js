@@ -31,7 +31,7 @@ async function countXCardFetch() {
 
 // 人が開いたとき、トップへ移る前に「シェアから来た」目印を付ける（参照元はドメインだけ渡す）
 const REDIRECT_SCRIPT = `var p=new URLSearchParams(location.search),q=new URLSearchParams({from:"share"});
-if(p.get("src")==="x")q.set("src","x");
+var src=p.get("src");if(src==="x"||src==="line")q.set("src",src);
 try{if(document.referrer)q.set("ref",new URL(document.referrer).origin)}catch(e){}
 location.replace("/?"+q.toString());`;
 
