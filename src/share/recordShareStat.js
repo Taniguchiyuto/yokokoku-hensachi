@@ -2,7 +2,7 @@
 import { doc, setDoc, increment } from "firebase/firestore";
 import { db } from "../firebaseApp";
 import { SITE_URL } from "./shareLogic";
-import { STAT_FIELDS, STATS_COLLECTION, jstDateKey, claimOncePerDay, arrivalField } from "./shareStats";
+import { STAT_FIELDS, STATS_COLLECTION, jstDateKey, claimOncePerDay, releaseClaim, arrivalField } from "./shareStats";
 
 // 本番ドメイン以外（localhost や e2e）では書き込まず、コンソールに出すだけにする
 const isProductionSite = () => window.location.origin === SITE_URL;
@@ -16,7 +16,9 @@ export function recordShareStat(field) {
       console.info(`[share-stat] ${field}`);
       return;
     }
-    setDoc(doc(db, STATS_COLLECTION, dateKey), { [field]: increment(1) }, { merge: true }).catch(() => {});
+    setDoc(doc(db, STATS_COLLECTION, dateKey), { [field]: increment(1) }, { merge: true }).catch(() =>
+      releaseClaim(window.localStorage, field, dateKey)
+    );
   } catch (e) {
     // 記録できなくても何もしない
   }

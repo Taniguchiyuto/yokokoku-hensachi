@@ -6,6 +6,9 @@ import {
   buildShareUrl,
   buildTweetText,
   buildTweetUrl,
+  buildLineText,
+  buildLineUrl,
+  isMobileDevice,
 } from "./shareLogic";
 import { recordShareStat } from "./recordShareStat";
 
@@ -31,6 +34,8 @@ const ShareButtons = ({ year, track, deviation }) => {
   const shareUrl = buildShareUrl(buildShareQuery({ year, track, deviation }));
   // X に貼るリンクには src=x を付け、X から来た人を数えられるようにする
   const tweetUrl = buildTweetUrl(buildTweetText(best), `${shareUrl}&src=x`);
+  const mobile = isMobileDevice(navigator.userAgent, navigator.maxTouchPoints);
+  const lineUrl = buildLineUrl(buildLineText(best), `${shareUrl}&src=line`, { mobile });
 
   const copyLink = async () => {
     try {
@@ -44,23 +49,36 @@ const ShareButtons = ({ year, track, deviation }) => {
     }
   };
 
+  const linkButton = (bg, color) => ({
+    ...buttonStyle,
+    backgroundColor: bg,
+    color,
+    textAlign: "center",
+    textDecoration: "none",
+  });
+
   return (
-    <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>
-      <a
-        href={tweetUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => recordShareStat("x_click")}
-        style={{
-          ...buttonStyle,
-          backgroundColor: "#000",
-          color: "#fff",
-          textAlign: "center",
-          textDecoration: "none",
-        }}
-      >
-        𝕏でシェア
-      </a>
+    <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "20px" }}>
+      <div style={{ display: "flex", gap: "10px" }}>
+        <a
+          href={tweetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => recordShareStat("x_click")}
+          style={linkButton("#000", "#fff")}
+        >
+          𝕏でシェア
+        </a>
+        <a
+          href={lineUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => recordShareStat("line_click")}
+          style={linkButton("#06C755", "#fff")}
+        >
+          LINEで送る
+        </a>
+      </div>
       <button
         type="button"
         onClick={copyLink}

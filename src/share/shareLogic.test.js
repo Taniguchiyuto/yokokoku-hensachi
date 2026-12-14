@@ -7,6 +7,9 @@ import {
   buildTweetText,
   buildShareUrl,
   buildTweetUrl,
+  buildLineText,
+  buildLineUrl,
+  isMobileDevice,
   SITE_URL,
   canonicalQuery,
   buildOgQuery,
@@ -150,5 +153,40 @@ describe("tweet", () => {
     expect(url.origin).toBe("https://x.com");
     expect(url.searchParams.get("text")).toBe("本文");
     expect(url.searchParams.get("url")).toBe("https://example.com/s?a=1");
+  });
+});
+
+describe("line", () => {
+  test("文はXと同じ判定で、ハッシュタグは付けない", () => {
+    const text = buildLineText({ required: 55 });
+    expect(text).toContain("二次で殴り合い");
+    expect(text).toContain("あなたは何点？");
+    expect(text).not.toContain("#");
+  });
+  test("LINEの共有URLに、文とリンクを改行でつないで入れる", () => {
+    const url = new URL(buildLineUrl("本文", "https://example.com/s?a=1&src=line"));
+    expect(url.origin + url.pathname).toBe("https://line.me/R/share");
+    expect(url.searchParams.get("text")).toBe("本文\nhttps://example.com/s?a=1&src=line");
+  });
+});
+
+describe("line on PC", () => {
+  test("PCでは Web 版の共有ページに、リンクと文を渡す", () => {
+    const url = new URL(buildLineUrl("本文", "https://example.com/s?a=1&src=line", { mobile: false }));
+    expect(url.origin + url.pathname).toBe("https://social-plugins.line.me/lineit/share");
+    expect(url.searchParams.get("url")).toBe("https://example.com/s?a=1&src=line");
+    expect(url.searchParams.get("text")).toBe("本文");
+  });
+});
+
+describe("isMobileDevice", () => {
+  test.each([
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", 5, true],
+    ["Mozilla/5.0 (Linux; Android 14; Pixel 8)", 5, true],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5, true], // iPadOS
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0, false],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0, false],
+  ])("%s / touch %d → %s", (ua, touch, expected) => {
+    expect(isMobileDevice(ua, touch)).toBe(expected);
   });
 });

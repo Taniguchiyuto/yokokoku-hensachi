@@ -25,9 +25,13 @@ test("新しい日に1足せる・続けて足せる・誰でも読める", asyn
   assert.equal((await inc("2026-12-13", "x_click")).status, 200);
   assert.equal((await inc("2026-12-13", "x_click")).status, 200);
   assert.equal((await inc("2026-12-13", "visit_x")).status, 200);
+  assert.equal((await inc("2026-12-13", "line_click")).status, 200);
+  assert.equal((await inc("2026-12-13", "visit_line")).status, 200);
   const doc = await (await get("2026-12-13")).json();
   assert.equal(doc.fields.x_click.integerValue, "2");
   assert.equal(doc.fields.visit_x.integerValue, "1");
+  assert.equal(doc.fields.line_click.integerValue, "1");
+  assert.equal(doc.fields.visit_line.integerValue, "1");
 });
 
 test("1以外の増やし方は拒否", async () => {
@@ -36,6 +40,9 @@ test("1以外の増やし方は拒否", async () => {
   await inc("2026-12-13", "x_click");
   assert.equal((await inc("2026-12-13", "x_click", "5")).status, 403);
   assert.equal((await inc("2026-12-13", "x_click", "-1")).status, 403);
+  await inc("2026-12-13", "line_click");
+  assert.equal((await inc("2026-12-13", "line_click", "2")).status, 403);
+  assert.equal((await inc("2026-12-13", "visit_line", "100")).status, 403);
 });
 
 test("値の上書きは拒否", async () => {

@@ -150,6 +150,20 @@ test("シェアの各タイミングで集計が呼ばれる", async ({ page, co
   await shareLink.click();
   await expect.poll(() => stats).toContain("x_click");
 
+  // LINEで送る：文とリンク（src=line）が入り、押すと数える
+  // （e2e は PC のブラウザなので、Web 版の共有ページになる）
+  await context.route("https://social-plugins.line.me/**", (route) => route.abort());
+  const lineLink = page.getByRole("link", { name: "LINEで送る" });
+  const lineIntent = new URL(await lineLink.getAttribute("href"));
+  expect(lineIntent.origin + lineIntent.pathname).toBe("https://social-plugins.line.me/lineit/share");
+  const lineText = lineIntent.searchParams.get("text");
+  expect(lineText).toContain("あなたは何点？");
+  expect(lineText).not.toContain("#横国偏差値");
+  const lineSharedUrl = new URL(lineIntent.searchParams.get("url"));
+  expect(lineSharedUrl.searchParams.get("src")).toBe("line");
+  await lineLink.click();
+  await expect.poll(() => stats).toContain("line_click");
+
   // リンクをコピー
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "リンクをコピー" }).click();
@@ -162,9 +176,38 @@ test("シェアの各タイミングで集計が呼ばれる", async ({ page, co
   await expect.poll(() => stats).toContain("visit_x");
   await expect(page).toHaveURL(`${base}/`);
 
-  // src なし（コピーしたリンクを LINE などで開いた）→ その他
+  // LINE で送られたリンクを開いた → LINE経由
+  await page.goto(`${base}/s${lineSharedUrl.search}`);
+  await expect.poll(() => stats).toContain("visit_line");
+
+  // src なし（コピーしたリンクを開いた）→ その他
   const copiedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()).catch(() => tweetedUrl.href));
   copiedUrl.searchParams.delete("src");
   await page.goto(`${base}/s${copiedUrl.search}`);
   await expect.poll(() => stats).toContain("visit_other");
+});
+
+test("スマホでは LINE アプリの共有URLになる", async ({ browser }, testInfo) => {
+  const ctx = await browser.newContext({
+    baseURL: testInfo.project.use.baseURL,
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148",
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const page = await ctx.newPage();
+    await showResult(page);
+    const href = await page.getByRole("link", { name: "LINEで送る" }).getAttribute("href");
+    const url = new URL(href);
+    expect(url.origin + url.pathname).toBe("https://line.me/R/share");
+    const [text, link] = url.searchParams.get("text").split("\n");
+    expect(text).toContain("あなたは何点？");
+    expect(new URL(link).searchParams.get("src")).toBe("line");
+    await page.screenshot({ path: "e2e-results/result-screen-mobile.png", fullPage: false });
+    await page.getByRole("link", { name: "LINEで送る" }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "e2e-results/share-buttons-mobile.png" });
+  } finally {
+    await ctx.close();
+  }
 });

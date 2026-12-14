@@ -95,9 +95,19 @@ export function buildOgQuery(data) {
   return `${canonicalQuery(data)}&v=${CARD_VERSION}`;
 }
 
-export function buildTweetText(best) {
+// X と LINE で共通の文（ハッシュタグなし）
+function shareMessage(best) {
   const j = judge(best.required);
-  return `横国の共テ偏差値、出た。「${j.label}」らしい${j.emoji} あなたは何点？ #${HASHTAG}`;
+  return `横国の共テ偏差値、出た。「${j.label}」らしい${j.emoji} あなたは何点？`;
+}
+
+export function buildTweetText(best) {
+  return `${shareMessage(best)} #${HASHTAG}`;
+}
+
+// LINE ではハッシュタグが意味を持たないので付けない
+export function buildLineText(best) {
+  return shareMessage(best);
 }
 
 export function buildShareUrl(query) {
@@ -107,4 +117,21 @@ export function buildShareUrl(query) {
 export function buildTweetUrl(text, url) {
   const params = new URLSearchParams({ text, url });
   return `https://x.com/intent/tweet?${params.toString()}`;
+}
+
+// LINE の公式の共有URL。
+// スマホ: LINE アプリが開き、文とリンクが入った状態で送り先を選べる。
+// PC: line.me/R/share はトップページに飛ばされるだけなので、Web 版の共有ページを使う（ログイン後に送り先を選ぶ）。
+export function buildLineUrl(text, url, { mobile = true } = {}) {
+  if (!mobile) {
+    const params = new URLSearchParams({ url, text });
+    return `https://social-plugins.line.me/lineit/share?${params.toString()}`;
+  }
+  return `https://line.me/R/share?text=${encodeURIComponent(`${text}\n${url}`)}`;
+}
+
+// スマホ・タブレットか（iPadOS は Mac と名乗るので、タッチ操作できるかも見る）
+export function isMobileDevice(userAgent = "", maxTouchPoints = 0) {
+  if (/Android|iPhone|iPad|iPod/i.test(userAgent)) return true;
+  return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
 }
