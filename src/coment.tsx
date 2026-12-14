@@ -3,6 +3,7 @@ import { getAnalytics } from "firebase/analytics";
 import {
   collection,
   addDoc,
+  serverTimestamp,
   getDocs,
   getCountFromServer,
   query,
@@ -142,7 +143,8 @@ const BulletinBoard: React.FC = () => {
     if (newPost.trim() === "" || posting) return;
 
     setPosting(true);
-    const newPostObj = { content: newPost, timestamp: new Date() };
+    // 投稿日時はサーバーの時刻を使う（ルールで request.time と一致するか確かめる）
+    const newPostObj = { content: newPost.trim(), timestamp: serverTimestamp() };
     try {
       const docRef = await addDoc(postsRef, newPostObj);
       console.log("投稿が保存されました:", docRef.id);
@@ -261,6 +263,7 @@ const BulletinBoard: React.FC = () => {
         value={newPost}
         onChange={(e) => setNewPost(e.target.value)}
         placeholder="新しい投稿を入力してください"
+        maxLength={1000}
         rows={4}
         cols={50}
         style={{
