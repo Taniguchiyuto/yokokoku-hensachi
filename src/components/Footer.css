@@ -4,3 +4,10 @@
 .footer-image {
   width: 30%;
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 24px 0 16px;
+}

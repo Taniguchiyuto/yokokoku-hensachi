@@ -62,8 +62,47 @@ test("削除は拒否", async () => {
   assert.equal((await del("2026-12-13")).status, 403);
 });
 
-test("掲示板の投稿は今まで通りできる", async () => {
+// --- 掲示板・お問い合わせ ---
+const str = (v) => ({ stringValue: v });
+const withServerTime = (path, fields, timeField) => commit([{
+  update: { name: `${DB}/${path}`, fields },
+  updateTransforms: [{ fieldPath: timeField, setToServerValue: "REQUEST_TIME" }],
+}]);
+const docUrl = (path) => `${BASE}/${DB}/${path}`;
+
+test("掲示板：本文＋サーバー時刻で投稿でき、誰でも読める", async () => {
   await reset();
-  const r = await commit([{ update: { name: `${DB}/posts/p1`, fields: { content: { stringValue: "hi" } } } }]);
-  assert.equal(r.status, 200);
+  assert.equal((await withServerTime("posts/p1", { content: str("hi") }, "timestamp")).status, 200);
+  assert.equal((await fetch(docUrl("posts/p1"))).status, 200);
+});
+
+test("掲示板：書き換え・削除・不正な投稿は拒否", async () => {
+  await reset();
+  await withServerTime("posts/p1", { content: str("hi") }, "timestamp");
+  assert.equal((await withServerTime("posts/p1", { content: str("改ざん") }, "timestamp")).status, 403);
+  assert.equal((await fetch(docUrl("posts/p1"), { method: "DELETE" })).status, 403);
+  // 時刻の偽装
+  assert.equal((await commit([{ update: { name: `${DB}/posts/p2`, fields: { content: str("x"), timestamp: { timestampValue: "2030-01-01T00:00:00Z" } } } }])).status, 403);
+  // 空・長すぎる・余計な項目
+  assert.equal((await withServerTime("posts/p3", { content: str("") }, "timestamp")).status, 403);
+  assert.equal((await withServerTime("posts/p4", { content: str("あ".repeat(1001)) }, "timestamp")).status, 403);
+  assert.equal((await withServerTime("posts/p5", { content: str("x"), admin: { booleanValue: true } }, "timestamp")).status, 403);
+});
+
+test("お問い合わせ：送れるが読めない", async () => {
+  await reset();
+  assert.equal((await withServerTime("inquiries/q1", { message: str("質問です") }, "createdAt")).status, 200);
+  assert.equal((await withServerTime("inquiries/q2", { message: str("質問"), replyTo: str("@yoko") }, "createdAt")).status, 200);
+  assert.equal((await fetch(docUrl("inquiries/q1"))).status, 403);
+  assert.equal((await fetch(`${BASE}/${DB}/inquiries`)).status, 403);
+});
+
+test("お問い合わせ：不正な送信は拒否", async () => {
+  await reset();
+  assert.equal((await withServerTime("inquiries/q1", { message: str("") }, "createdAt")).status, 403);
+  assert.equal((await withServerTime("inquiries/q2", { message: str("あ".repeat(2001)) }, "createdAt")).status, 403);
+  assert.equal((await withServerTime("inquiries/q3", { message: str("x"), replyTo: str("a".repeat(201)) }, "createdAt")).status, 403);
+  assert.equal((await withServerTime("inquiries/q4", { message: str("x"), extra: str("y") }, "createdAt")).status, 403);
+  await withServerTime("inquiries/q5", { message: str("x") }, "createdAt");
+  assert.equal((await fetch(docUrl("inquiries/q5"), { method: "DELETE" })).status, 403);
 });

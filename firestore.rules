@@ -1,10 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 掲示板（既存のルールのまま）
+    // 掲示板：誰でも読めて、投稿の追加だけできる（書き換え・削除は Firebase の管理画面から運営者のみ）
     match /posts/{postId} {
       allow read: if true;
-      allow write: if true;
+      allow create: if request.resource.data.keys().hasOnly(['content', 'timestamp'])
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.timestamp == request.time;
+    }
+
+    // お問い合わせ：送信だけできる（読むのは Firebase の管理画面から運営者のみ）
+    match /inquiries/{id} {
+      allow create: if request.resource.data.keys().hasAll(['message', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['message', 'replyTo', 'createdAt'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && (!('replyTo' in request.resource.data)
+            || (request.resource.data.replyTo is string && request.resource.data.replyTo.size() <= 200))
+        && request.resource.data.createdAt == request.time;
     }
 
     // シェアの集計 share_stats/{YYYY-MM-DD}
