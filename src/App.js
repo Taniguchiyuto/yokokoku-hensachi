@@ -6,7 +6,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
-import Navigation from "./components/navigation";
+import Navigation, { useScrollToHashOnMount } from "./components/navigation";
 import Header from "./components/Header";
 import Main from "./components/Main";
 import Footer from "./components/Footer";
@@ -35,7 +35,7 @@ const App = () => {
 
             <meta
               name="description"
-              content="本サイトは横浜国立大学2023年度における経済学部、経営学部の大まかな共通テストの偏差値の得点を算出するサイトです。"
+              content="横浜国立大学 経済学部・経営学部の入試データ（2023・2025・2026年度）をもとに、共通テストの得点から大まかな偏差値と、二次試験で必要な偏差値の目安を計算するサイトです。"
             />
             <meta
               name="keywords"
@@ -44,7 +44,7 @@ const App = () => {
             <meta property="og:title" content="横国偏差値換算サイト" />
             <meta
               property="og:description"
-              content="本サイトは横浜国立大学2023年度における経済学部、経営学部の大まかな共通テストの偏差値の得点を算出するサイトです。"
+              content="横浜国立大学 経済学部・経営学部の入試データ（2023・2025・2026年度）をもとに、共通テストの得点から大まかな偏差値と、二次試験で必要な偏差値の目安を計算するサイトです。"
             />
             <meta property="og:type" content="website" />
           </Helmet>
@@ -76,7 +76,9 @@ const App = () => {
 
 
 // トップページ（計算・掲示板）
-const Home = () => (
+const Home = () => {
+  useScrollToHashOnMount();
+  return (
   <>
     <Navigation />
     {/* Mainを条件付きで表示 */}
@@ -86,7 +88,7 @@ const Home = () => (
     </Routes> */}
 
     <p>
-      本サイトは横浜国立大学2023年度における経済学部、経営学部の大まかな共通テストの偏差値の得点を算出するサイトです。
+      横浜国立大学 経済学部・経営学部の入試データ（2023・2025・2026年度）をもとに、共通テストの得点から大まかな偏差値と、二次試験で必要な偏差値の目安を計算するサイトです。
     </p>
     {/* Mainを条件付きで表示 */}
     {/* <MainVisibilityManager /> */}
@@ -110,7 +112,8 @@ const Home = () => (
       CC 表示-継承 3.0
     </p>
   </>
-);
+  );
+};
 
 //パスに応じてMainを表示するか判定する関数
 
