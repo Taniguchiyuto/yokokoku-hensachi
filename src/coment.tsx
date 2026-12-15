@@ -178,6 +178,7 @@ const BulletinBoard: React.FC = () => {
   return (
     <div
       id="board"
+      tabIndex={-1}
       ref={containerRef}
       style={{
         scrollMarginTop: "16px",

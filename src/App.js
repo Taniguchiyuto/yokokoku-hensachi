@@ -6,7 +6,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
-import Navigation from "./components/navigation";
+import Navigation, { useScrollToHashOnMount } from "./components/navigation";
 import Header from "./components/Header";
 import Main from "./components/Main";
 import Footer from "./components/Footer";
@@ -76,7 +76,9 @@ const App = () => {
 
 
 // トップページ（計算・掲示板）
-const Home = () => (
+const Home = () => {
+  useScrollToHashOnMount();
+  return (
   <>
     <Navigation />
     {/* Mainを条件付きで表示 */}
@@ -110,7 +112,8 @@ const Home = () => (
       CC 表示-継承 3.0
     </p>
   </>
-);
+  );
+};
 
 //パスに応じてMainを表示するか判定する関数
 

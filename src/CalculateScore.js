@@ -281,7 +281,7 @@ const CalculateScore = () => {
   const handleBack = () => setStep(step - 1);
 
   return (
-    <div id="calculator" style={{ maxWidth: "600px", margin: "0 auto", scrollMarginTop: "16px" }}>
+    <div id="calculator" tabIndex={-1} style={{ maxWidth: "600px", margin: "0 auto", scrollMarginTop: "16px" }}>
       {step === 1 && (
         <>
           <h1>① 年度・文理選択</h1>
