@@ -1,30 +1,34 @@
 // navigation.js
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import "./navigation.css";
 
+// ページ内の場所へなめらかに移動する（URL に #… も残す）
+const scrollTo = (id) => (e) => {
+  const el = document.getElementById(id);
+  if (!el) return; // 見つからなければ通常のリンクとして動かす
+  e.preventDefault();
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.replaceState(null, "", `#${id}`);
+};
+
 const Navigation = () => {
-  const navigate = useNavigate(); //ルーティング用
-
-  const handleScoreCalculationNavigation = (e) => {
-    e.preventDefault(); //デフォルトのリロード動作をキャンセル
-    navigate("/calculate-score"); //Caluculate Scoreページに遷移
-  };
-
   return (
-    <div className="navigation">
-      <a>2024年度版</a>
-      <a className="hide-on-small">2025年度版はこちら</a>
+    <nav className="navigation" aria-label="ページ内メニュー">
+      <a href="#calculator" onClick={scrollTo("calculator")}>
+        偏差値を計算する
+      </a>
+      <a href="#board" onClick={scrollTo("board")}>
+        掲示板
+      </a>
       <a
         href="https://www.ynu.ac.jp/exam/faculty/enforce/pdf/R5_01-3.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
         className="hide-on-small"
       >
-        2023年度得点開示
+        得点開示（2023年度・大学公式）
       </a>
-      {/* <button> */}
-      <a onClick={handleScoreCalculationNavigation}>偏差値計算</a>
-      {/* </button> */}
-    </div>
+    </nav>
   );
 };
 

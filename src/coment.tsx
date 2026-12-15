@@ -177,8 +177,10 @@ const BulletinBoard: React.FC = () => {
 
   return (
     <div
+      id="board"
       ref={containerRef}
       style={{
+        scrollMarginTop: "16px",
         display: "flex",
         flexDirection: "column", // 縦方向に配置
         justifyContent: "center", // 縦方向の中央揃え

@@ -43,3 +43,21 @@ test("存在しないURLは「ページが見つかりません」、偏差値�
   await page.goto("/calculate-score");
   await expect(page.getByRole("button", { name: "次へ" })).toBeVisible();
 });
+
+test("上のメニューは全部どこかに移動できる", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "ページ内メニュー" });
+  const links = nav.getByRole("link");
+  await expect(links).toHaveCount(3);
+  for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))) {
+    expect(href).toBeTruthy();
+  }
+  await nav.getByRole("link", { name: "掲示板" }).click();
+  await expect(page).toHaveURL(/#board$/);
+  await expect(page.getByRole("heading", { name: "掲示板" })).toBeInViewport();
+  await nav.getByRole("link", { name: "偏差値を計算する" }).click();
+  await expect(page).toHaveURL(/#calculator$/);
+  await expect(page.getByRole("heading", { name: "① 年度・文理選択" })).toBeInViewport();
+  // 古い説明文が残っていない
+  await expect(page.getByText("2023年度における")).toHaveCount(0);
+});
